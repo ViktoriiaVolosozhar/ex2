@@ -1,12 +1,9 @@
 package com.example.monitoring.model;
-
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-
 import java.time.LocalDateTime;
-
 @Entity
 public class Order {
     @Id
@@ -34,6 +31,4 @@ public class Order {
 
     public void setPrice(double v) {
     }
-
-    // Getters and setters
 }

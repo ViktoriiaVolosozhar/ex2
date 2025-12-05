@@ -6,7 +6,6 @@ CREATE TABLE IF NOT EXISTS "order" (
                                        status VARCHAR(50) NOT NULL
 );
 
--- 2. Внутрішня конфігурація для Exporter (рекомендується)
--- Створіть користувача з мінімальними правами для моніторингу
+-- 2. Внутрішня конфігурація для Exporter
 CREATE USER prometheus_exporter WITH PASSWORD 'some_secure_password';
 GRANT pg_read_all_stats TO prometheus_exporter;
