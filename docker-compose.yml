@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  # 1. СУБД PostgreSQL
+  postgres:
+    image: postgres:14-alpine
+    container_name: postgres_db
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: metrics_db
+    # Встановіть потрібні права доступу для Exporter!
+    # Тут використовуємо стандартного користувача 'user' для спрощення
+
+  # 2. Exporter для БД
+  postgres_exporter:
+    image: wrouesnel/postgres_exporter
+    container_name: postgres_exporter
+    # ВКАЖІТЬ ПРАВИЛЬНІ ДАНІ ДЛЯ КОРИСТУВАЧА З ПРАВАМИ ЧИТАННЯ СТАТИСТИКИ
+    environment:
+      # Зверніть увагу: використовуємо ім'я сервісу 'postgres'
+      DATA_SOURCE_NAME: postgresql://user:password@postgres:5432/metrics_db?sslmode=disable
+    ports:
+      - "9187:9187"
+    depends_on:
+      - postgres
+
+  # 3. Сервер Prometheus
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus_server
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro # Підключення конфігурації
+    ports:
+      - "9090:9090"
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+    depends_on:
+      - postgres_exporter
+
+  # 4. Сервер Grafana
+  grafana:
+    image: grafana/grafana
+    container_name: grafana_dashboard
+    ports:
+      - "3000:3000"
+    volumes:
+      # Автоматичне налаштування джерел даних та дашбордів
+      - ./grafana/provisioning/:/etc/grafana/provisioning/
+      - ./grafana/dashboards/:/var/lib/grafana/dashboards/
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin_password
+    depends_on:
+      - prometheus
+
+  # 5. Ваш Java-бекент для генерації навантаження
+  backend:
+    build:
+      context: ./backend # Шлях до Dockerfile бекенду
+      dockerfile: Dockerfile
+    container_name: backend_app
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
